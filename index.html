@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#12372a"><meta name="description" content="IT営業の知識・構造理解・営業実践を診断する端末内完結型PWA">
+  <link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="rich.css"><link rel="stylesheet" href="context.css">
+  <title>IT営業 知識・理解度チェッカー</title>
+</head>
+<body>
+<header><button id="homeBtn" class="brand" aria-label="トップへ">IT SALES <span>CHECKER</span></button><button id="installBtn" class="ghost" hidden>ホーム画面に追加</button></header>
+<main id="app" aria-live="polite"></main>
+<nav id="bottomNav" hidden><button data-nav="home">診断</button><button data-nav="glossary">用語集</button><button data-nav="history">履歴</button><button data-nav="about">概要</button></nav>
+  <noscript>このツールにはJavaScriptが必要です。</noscript><script src="questions.js"></script><script src="curated.js"></script><script src="rich-explanations.js"></script><script src="manual-explanations.js"></script><script src="manual-applications.js"></script><script src="app.js"></script>
+</body></html>
