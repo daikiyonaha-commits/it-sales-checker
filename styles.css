@@ -72,7 +72,7 @@ nav button{flex:1;max-width:120px;border:0;background:none;color:var(--muted);fo
 .explanation-block.learn p{color:#43504a}
 .rich-explanation dl{margin:4px 0}.rich-explanation dt{font-weight:900;color:var(--green);margin-top:8px}.rich-explanation dd{margin:2px 0 6px}
 .visual{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px;margin:14px 0 4px}
-.flow{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:10px 0 4px}.flow span{min-width:max-content;background:var(--mint);border-radius:9px;padding:7px 10px;font-weight:800;font-size:14px}.flow i{font-style:normal;color:var(--orange);font-weight:900}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 0 4px}.flow span{min-width:max-content;background:var(--mint);border-radius:9px;padding:7px 10px;font-weight:800;font-size:14px}.flow i{font-style:normal;color:var(--orange);font-weight:900}
 .table-wrap{overflow-x:auto;margin-top:8px}.visual table{border-collapse:collapse;width:100%;font-size:14px}.visual th,.visual td{border:1px solid var(--line);padding:7px;text-align:left;vertical-align:top}.visual th{background:var(--mint)}
 .guide-level{padding:12px 0;border-bottom:1px solid var(--line)}.guide-level p{margin:8px 0 0;line-height:1.7}
 .guide-list{padding-left:22px}.guide-list li{padding:5px 0;line-height:1.7}
@@ -93,3 +93,14 @@ nav button{flex:1;max-width:120px;border:0;background:none;color:var(--muted);fo
 @media(min-width:600px){.sheet-backdrop{align-items:center}.sheet{border-radius:20px}}
 @keyframes fade{from{opacity:0}}
 @media(max-width:420px){.mode-grid{grid-template-columns:1fr}.mode{min-height:0}.question h2{font-size:19px}h1{font-size:26px}}
+.answer:disabled{cursor:default;color:var(--ink)}
+.answer.is-answer{border:2px solid var(--ok);background:#eaf5ee}.answer.is-answer b{background:var(--ok);color:#fff}
+.answer.is-chosen{border:2px solid var(--red);background:#fbeee9}.answer.is-chosen b{background:var(--red);color:#fff}
+.answer.is-dim{opacity:.6}
+.answer em{display:inline-block;font-style:normal;font-size:12px;font-weight:900;margin-left:8px;color:var(--ok)}.answer em.you{color:var(--red)}
+.feedback{margin-top:16px;scroll-margin-top:72px}
+.verdict{font-size:20px;font-weight:900;margin:0 0 4px;padding:12px 14px;border-radius:12px}
+.verdict.ok{background:#eaf5ee;color:var(--ok)}.verdict.ng{background:#fbeee9;color:var(--red)}
+.hint{text-align:center;margin:14px 0 0}
+nav[hidden]{display:none}
+.question .actions{position:sticky;bottom:0;z-index:3;background:linear-gradient(transparent,var(--cream) 18%);padding:18px 0 calc(10px + env(safe-area-inset-bottom));margin-top:14px}

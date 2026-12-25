@@ -59,10 +59,10 @@ const trackLabel = (t, scope) => {
   if (tr.combinable) return `${tr.name}（${scope === 'specialist' ? '専門のみ' : '共通＋専門'}）`;
   return tr.badge ? `${tr.name}（${tr.badge}）` : tr.name;
 };
-function layout(html, showNav = true) {
+function layout(html, showNav = true, toTop = true) {
   app.innerHTML = html; nav.hidden = !showNav;
   $$('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === state.view || (b.dataset.nav === 'home' && ['home', 'guide', 'result', 'review'].includes(state.view))));
-  window.scrollTo(0, 0);
+  if (toTop) window.scrollTo(0, 0);
 }
 function sheet(html, bind) {
   const el = document.createElement('div');
@@ -157,11 +157,11 @@ function guide() {
     <p class="muted">資格試験や人事評価ではありません。次に学ぶテーマを見つけるためのセルフチェックです。</p></section>
   <section class="card"><h2>回答のしかた</h2><ol class="guide-list">
     <li>いちばん適切だと思う選択肢を1つ選びます。</li>
-    <li>分からなくても、今の考えで選んでみてください。</li>
-    <li>「戻る」で前の問題を直せます。</li>
+    <li><b>選ぶとすぐに正解と解説が出ます。</b>読んでから次の問題へ進んでください。</li>
+    <li>分からなくても、今の考えで選んでみてください（一度選んだ答えは変えられません）。</li>
     <li><b>途中でやめても大丈夫。</b>「ここで終了して採点」を押すと、答えた問題だけで採点します。</li>
     <li>途中の回答はこの端末に自動で保存され、あとから続きを解けます。</li></ol></section>
-  <section class="card"><h2>結果と解説</h2><p>100点換算の点数と、分野別・レベル別のスコア、強みと弱みを表示します。解説は間違えた問題から順に並び、正解の理由・用語・実務での使い方を確認できます。</p></section>
+  <section class="card"><h2>最後に結果を表示</h2><p>100点換算の点数と、分野別・レベル別のスコア、強みと弱みを表示します。間違えた問題だけをまとめて見直すこともできます。</p></section>
   <button class="primary" id="beginQuiz">はじめる</button>
   <button class="secondary" id="backHome">分野選びに戻る</button>`);
   $('#beginQuiz').onclick = () => {
@@ -173,41 +173,47 @@ function guide() {
   $('#backHome').onclick = home;
 }
 
-/* ---------- 出題 ---------- */
-function quiz() {
+/* ---------- 出題（1問ごとに正解と解説を表示） ---------- */
+function quiz(opts = {}) {
   const qs = questions();
   if (!qs.length) return home();
   const i = Math.max(0, Math.min(state.index, qs.length - 1)), q = qs[i], sel = state.answers[q.id];
-  const done = answeredCount();
+  const answered = sel !== undefined, ok = sel === q.answer, done = answeredCount();
+  const correctSoFar = qs.filter(x => state.answers[x.id] === x.answer).length;
   state.index = i; state.view = 'quiz'; save();
+  const cls = n => !answered ? '' : n === q.answer ? 'is-answer' : n === sel ? 'is-chosen' : 'is-dim';
+  const tag = n => !answered ? '' : n === q.answer ? '<em>正解</em>' : n === sel ? '<em class="you">あなたの回答</em>' : '';
   layout(`
   <div class="progress" aria-hidden="true"><i style="width:${(i + 1) / qs.length * 100}%"></i></div>
-  <div class="qmeta"><span>${i + 1} / ${qs.length}問</span><span>回答済み ${done}問</span></div>
+  <div class="qmeta"><span>${i + 1} / ${qs.length}問</span><span>正解 ${correctSoFar} / 回答 ${done}問</span></div>
   <section class="question">
     <span class="level">Lv${LEVELS[q.level]} ${q.level}</span> <span class="domain">${esc(q.domain)}</span>
     <h2>${esc(q.text)}</h2>
-    <div class="answers">${q.choices.map((c, n) => `<button class="answer ${sel === n ? 'selected' : ''}" data-answer="${n}" aria-pressed="${sel === n}"><b>${'ABCD'[n]}</b><span>${esc(c)}</span></button>`).join('')}</div>
+    <div class="answers ${answered ? 'locked' : ''}">${q.choices.map((c, n) => `<button class="answer ${cls(n)}" data-answer="${n}" ${answered ? 'disabled' : ''}><b>${'ABCD'[n]}</b><span>${esc(c)}${tag(n)}</span></button>`).join('')}</div>
+    ${answered ? `<div class="feedback" id="feedback">
+      <p class="verdict ${ok ? 'ok' : 'ng'}">${ok ? '○ 正解！' : `× 不正解　正解は ${'ABCD'[q.answer]}`}</p>
+      ${explanation(q)}</div>` : '<p class="muted hint">選ぶと、すぐに正解と解説が表示されます。</p>'}
     <div class="actions">
-      <button id="prev">${i ? '戻る' : 'ホーム'}</button>
-      <button class="next" id="next" ${sel === undefined ? 'disabled' : ''}>${i === qs.length - 1 ? '採点する' : '次へ'}</button>
+      <button id="prev">${i ? '前の問題' : 'ホーム'}</button>
+      <button class="next" id="next" ${answered ? '' : 'disabled'}>${i === qs.length - 1 ? '結果を見る' : '次の問題へ'}</button>
     </div>
     <button class="quit" id="quit" ${done ? '' : 'disabled'}>ここで終了して採点${done ? `（${done}問）` : ''}</button>
-  </section>`, false);
-  $$('[data-answer]').forEach(b => b.onclick = () => {
-    state.answers[q.id] = Number(b.dataset.answer); save();
-    $$('.answer').forEach(x => { const on = x === b; x.classList.toggle('selected', on); x.setAttribute('aria-pressed', on); });
-    const n = answeredCount();
-    $('#next').disabled = false;
-    $('#quit').disabled = false; $('#quit').textContent = `ここで終了して採点（${n}問）`;
-    $('.qmeta span:last-child').textContent = `回答済み ${n}問`;
+  </section>`, false, !opts.keepScroll);
+  if (opts.keepScroll) $('#feedback')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  if (!answered) $$('[data-answer]').forEach(b => b.onclick = () => {
+    state.answers[q.id] = Number(b.dataset.answer); save(); quiz({ keepScroll: true });
   });
   $('#prev').onclick = () => { if (i) { state.index--; quiz(); } else home(); };
-  $('#next').onclick = () => { if (i === qs.length - 1) finish(false); else { state.index++; quiz(); } };
+  $('#next').onclick = () => {
+    if (i === qs.length - 1) return finish(answeredCount() < qs.length);
+    const k = qs.findIndex((x, n) => n > i && state.answers[x.id] === undefined);
+    state.index = k < 0 ? i + 1 : Math.min(i + 1, k); quiz();
+  };
   $('#quit').onclick = () => {
     const done = answeredCount(), rest = qs.length - done;
     sheet(`<h2>ここで終了して採点しますか？</h2>
       <p>回答した<b>${done}問</b>だけで採点します。${rest ? `残りの${rest}問は点数に含めません。` : ''}</p>
-      <p class="muted">採点したあとも、この回答の続きから再開できます。</p>
+      <p class="muted">採点したあとも、続きから再開できます。</p>
       <button class="primary" data-act="ok">採点する</button>
       <button class="secondary" data-act="cancel">問題に戻る</button>`, (el, close) => {
       el.querySelector('[data-act=ok]').onclick = () => { close(); finish(true); };
@@ -272,7 +278,7 @@ function result(rec) {
     <h3>次に学ぶテーマ</h3><ul>${nextTopics}</ul></section>` : ''}
   <section class="card"><h2>分野別</h2>${bars(ranked)}</section>
   <section class="card"><h2>レベル別</h2>${bars(rec.levels)}</section>
-  <button class="primary" id="review">解説を見る（間違えた問題から）</button>
+  <button class="primary" id="review">解説を見直す（間違えた問題から）</button>
   ${canResume ? `<button class="secondary" id="continue">残り${rec.total - rec.answered}問の続きを解く</button>` : ''}
   <button class="secondary" id="again">別の分野ではじめる</button>`);
   $('#review').onclick = () => review(rec);
